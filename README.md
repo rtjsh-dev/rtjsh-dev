@@ -1,11 +1,5 @@
 <h1 align="left">Hi 👋, I'm Rajesh Thapa</h1>
-<h3 align="left">A passionate frontend developer from Nepal</h3>
-
-
-
-- 🔭 I’m currently working on [Job Tracker](https://job-tracker-g9hy6kuh1-rajesh-thapas-projects-5c490161.vercel.app/)
-
-- 🌱 I’m currently learning **JS libraries.**
+<h3 align="left">A passionate full-stack developer from Nepal</h3>
 
 - 👨‍💻 All of my projects are available at [https://www.trajesh.com.np](https://www.trajesh.com.np)
 
