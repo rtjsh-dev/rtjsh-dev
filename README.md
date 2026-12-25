@@ -1,51 +1,26 @@
-<h1 align="left">Hi 👋, I'm Rajesh Thapa</h1>
-<h3 align="left">A passionate full-stack developer from Nepal</h3>
+<a href="https://www.trajesh.com.np"><img src="assets/hero.svg" width="828" alt="Rajesh Thapa, full-stack developer, Nepal"></a>
 
-- 👨‍💻 All of my projects are available at [https://www.trajesh.com.np](https://www.trajesh.com.np)
+I'm in my final year of computer engineering at IOE Purwanchal Campus, and I work as a frontend developer at Sayapatri Group. I build web apps in React and Node, and text classifiers for Nepali in Python. Right now I'm exploring how to put AI into full-stack apps.
 
-- 📫 How to reach me **rajesh025thapa@gmail.com**
+On campus I'm Technical Coordinator for [ACES](https://www.linkedin.com/company/79643141/) and [Taranga](https://www.linkedin.com/company/taranga-ioe-purwanchal-campus/). I get the most done late at night, and I play football as well as watch it.
 
-<h3 align="left">Connect with me:</h3>
+### Projects
 
-<h3 align="left">Connect with me:</h3>
-
-<p align="left">
-  <a href="https://linkedin.com/in/rtjsh" target="blank" style="margin-right:10px;">
-    <img src="https://raw.githubusercontent.com/rahuldkjain/github-profile-readme-generator/master/src/images/icons/Social/linked-in-alt.svg" height="30" width="40" />
-  </a>
-
-  <a href="https://fb.com/rtjsh" target="blank" style="margin-right:10px;">
-    <img src="https://raw.githubusercontent.com/rahuldkjain/github-profile-readme-generator/master/src/images/icons/Social/facebook.svg" height="30" width="40" />
-  </a>
-
-  <a href="https://instagram.com/rtjsh" target="blank">
-    <img src="https://raw.githubusercontent.com/rahuldkjain/github-profile-readme-generator/master/src/images/icons/Social/instagram.svg" height="30" width="40" />
-  </a>
+<p>
+<a href="https://github.com/rtjsh-dev/interview-master"><img src="assets/interview-master.svg" width="412" alt="Interview Master: reads your CV against a job post, finds the gaps and drafts the questions you should expect"></a>
+<a href="https://github.com/rtjsh-dev/Nepali_news_article_classifier"><img src="assets/news-classifier.svg" width="412" alt="Nepali news classifier: files a Nepali headline under one of ten newspaper sections"></a>
+<a href="https://github.com/rtjsh-dev/sentiment-analysis"><img src="assets/sentiment.svg" width="412" alt="Nepali sentiment analysis: 92,561 comments and a naive Bayes written from scratch in NumPy"></a>
+<a href="https://github.com/rtjsh-dev/Job-Tracker"><img src="assets/job-tracker.svg" width="412" alt="Job Tracker: keeps every application and its status in one place, saved in the browser"></a>
 </p>
 
-<h3 align="left">Languages and Tools:</h3>
-<p align="center">
-  <a href="#">
-    <img src="https://skillicons.dev/icons?i=html,css,js,react,redux,bootstrap,tailwind,git,github,c,cpp,figma,python" />
-  </a>
-</p>
+Try them live: [Interview Master](https://unodostresjob.vercel.app), [news classifier](https://nepalinewsarticleclassifier.streamlit.app/), [Job Tracker](https://job-tracker-9hfg.vercel.app/). There's more in [my repositories](https://github.com/rtjsh-dev?tab=repositories) and on [my site](https://www.trajesh.com.np).
 
+### My stack, in a 4-3-3
 
+<img src="assets/stack.svg" width="828" alt="Git in goal. Python, MongoDB, Express and Node.js in defence. TypeScript, JavaScript and Next.js in midfield. Redux, React and Tailwind up front.">
 
-<p><img align="left" src="https://github-readme-stats.vercel.app/api/top-langs?username=rtjsh-dev&show_icons=true&locale=en&layout=compact" alt="rtjsh-dev" /></p>
+On the bench: C, C++, Django, Firebase, Bootstrap and Figma. HTML and CSS are the pitch.
 
-<p>&nbsp;<img align="center" src="https://github-readme-stats.vercel.app/api?username=rtjsh-dev&show_icons=true&locale=en" alt="rtjsh-dev" /></p>
+### Say hello
 
-<p align="left"> <img src="https://komarev.com/ghpvc/?username=rtjsh-dev&label=Profile%20views&color=0e75b6&style=flat" alt="rtjsh-dev" /> </p>
-
-<h3 align="left">⚡ Random Facts:</h3>
-
-<ul>
-  <li>I enjoy turning ideas into real-world web apps</li>
-  <li>A final year computer engineering student</li>
-  <li>Currently exploring full-stack development and AI integration</li>
-  <li>Technical Coordinator at <a href="https://www.linkedin.com/company/79643141/admin/dashboard/" target="_blank">ACES</a> and <a href="https://www.linkedin.com/company/taranga-ioe-purwanchal-campus/posts/?feedView=all" target="_blank">Taranga</a> | IOE Purwanchal Campus</li>
-  <li>Most productive during late-night coding sessions</li>
-  <li>Goal: Become a well-rounded full-stack developer</li>
-  <li>Football fan (both watching & playing)</li>
-</ul>
+[rajesh025thapa@gmail.com](mailto:rajesh025thapa@gmail.com), or find me on [LinkedIn](https://linkedin.com/in/rtjsh), [Instagram](https://instagram.com/rtjsh) and [Facebook](https://fb.com/rtjsh).
