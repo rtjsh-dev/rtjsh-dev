@@ -13,7 +13,6 @@ downloaded once into scripts/.fonts, or read from $FONT_DIR.
 """
 import math
 import os
-import random
 import re
 import urllib.request
 from collections import Counter
@@ -38,8 +37,6 @@ WHITE = "#ffffff"
 MARIGOLD = "#ffb01f"
 PITCH = "#0b6343"
 COBALT = "#2743d2"
-NEWSPRINT = "#e6e6e3"
-CRIMSON = "#c8193c"
 SKY = "#bfe0ee"
 G = 3  # clear margin left and right, so neighbouring cards do not touch
 
@@ -234,7 +231,7 @@ class Scene:
         for k, v in (attrs or {}).items():
             parts.append(f'{k}="{v if isinstance(v, str) else num(v, 2)}"')
         for k, tr in (tracks or {}).items():
-            move = k in ("translate", "scale")
+            move = k in ("translate", "scale", "rotate")
             attr = "transform" if move else k
             v = tr.at(self.when)
             if self.moving:
@@ -485,214 +482,197 @@ def pitch():
 
 # ---------------------------------------------------------------------- cards
 
-CW, CH, PAD = 412, 300, 26
+CW, CH, PAD = 412, 400, 26
 
 
 def caption(title, lines, fill):
-    out = text(title, PAD, 238, 23, fill, wght=800, wdth=104, fit=CW - 2 * PAD)
+    out = text(title, PAD, CH - 62, 23, fill, wght=800, wdth=104, fit=CW - 2 * PAD)
     room, wdth = CW - 2 * PAD, 86
     while max(SG.width(ln, 15, wght=450, wdth=wdth) for ln in lines) > room:
         wdth -= 1
     for i, ln in enumerate(lines):
-        out += text(ln, PAD, 260 + i * 19, 15, fill, wght=450, wdth=wdth, fit=room)
+        out += text(ln, PAD, CH - 40 + i * 19, 15, fill, wght=450, wdth=wdth, fit=room)
     return out
 
 
 def interview():
-    T = 9.0
-    cv = ["React", "Node.js", "MongoDB", "JavaScript"]
-    job = ["Node.js", "Docker", "JavaScript", "React"]
-    y0, dy, x1, x2 = 78, 30, 150, 264
-    ys = [y0 + i * dy for i in range(5)]
-    fixed = (text("Your CV", PAD, 44, 14.5, "#c9d1ff", wght=500) + text("The job", x2 + 16, 44, 14.5, "#c9d1ff", wght=500)
-             + "".join(text(s, PAD, y, 19, WHITE, wght=700, wdth=86, fit=x1 - PAD - 10) for s, y in zip(cv, ys))
-             + "".join(text(s, x2 + 16, y, 19, WHITE, wght=700, wdth=86, fit=CW - PAD - x2 - 16) for s, y in zip(job, ys) if s != "Docker")
-             + caption("Interview Master", ["Reads your CV against a job post, finds the gaps",
-                                            "and drafts the questions you should expect."], WHITE))
+    # lines from a job post, the words that give the question away, and the
+    # question they lead to: all from the samples on the app's landing page
+    stories = [
+        (["We deploy several times a day,", "without a QA team."], "without a QA team.", "Behavioral",
+         ["Tell me about a bug", "you shipped, and how", "you found out."]),
+        (["You’ll look after the service", "that takes our payments."], "takes our payments.", "Technical",
+         ["A payment went through", "twice. Walk me through", "your first hour."]),
+        (["You’re comfortable asking “why”", "in a planning meeting."], "asking “why”", "Behavioral",
+         ["When did you last talk", "someone out of building", "something?"]),
+    ]
+    each = 5.6
+    T = each * len(stories)
+    leave = each - .75  # when a card is thrown, counted from the start of its story
+    x, y, w, h, tab = PAD, 148, CW - 2 * PAD, 138, 28
+    mid, back = "#a9b6f5", "#6f84e8"
+    post = {"wght": 650, "wdth": 88}
+
+    def folder(tw):
+        """A card with a tab, the shape the app uses for its questions."""
+        return (f"M{x} {y - tab + 8}q0-8 8-8h{num(tw - 16)}q8 0 8 8V{y}H{x + w - 8}q8 0 8 8V{y + h - 8}"
+                f"q0 8-8 8H{x + 8}q-8 0-8-8z")
+
+    def blank(fill, turn):
+        return (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="8" fill="{fill}" '
+                f'transform="rotate({turn} {x + w / 2} {y + h / 2})"/>')
+
+    fixed = (text("The job post says", PAD, 38, 14.5, "#c9d1ff", wght=500)
+             + blank(back, -3.2) + blank(mid, 2.2)
+             + caption("Interview Master", ["Turns a job post into the questions you’ll face,",
+                                            "then interviews you and scores your answers."], WHITE))
+
+    def clue(sc, n):
+        """The line from the post, with a highlighter run over the clue."""
+        lines, words, _, _ = stories[n]
+        t, out = n * each, ""
+        for i, ln in enumerate(lines):
+            ly = 67 + i * 27
+            if words not in ln:
+                out += text(ln, PAD, ly, 20, WHITE, **post)
+                continue
+            before, after = ln.split(words)
+            x1 = PAD + (SG.width(before, 20, **post) if before else 0)
+            x2 = PAD + SG.width(before + words, 20, **post)
+            out += text(before, PAD, ly, 20, WHITE, **post) if before.strip() else ""
+            out += text(after, x2, ly, 20, WHITE, **post) if after.strip() else ""
+            on, off = t + .9, t + 1.35
+            out += sc.el("rect", {"x": x1 - 4, "y": ly - 18, "height": 25, "rx": 3, "fill": MARIGOLD},
+                         {"width": Track(T, [(on, 0, "lin"), (off, x2 - x1 + 8)])})
+            out += sc.el("path", {"d": SG.path(words, x1, ly, 20, **post)},
+                         {"fill": Track(T, [(on + .1, WHITE, "lin"), (off - .1, INK, "lin")])})
+        gone = t + leave + .1
+        keys = [(t + .05, 0, "lin"), (t + .4, 1, "lin"), (gone, 1, "lin"), (gone + .3, 0, "lin")]
+        return sc.el("g", {}, {"opacity": Track(T, keys)}, out)
+
+    def card(sc, n, first=False, again=False):
+        """`first` and `again` are the two halves of the opening card, which has
+        to lie over the second card but under the last one."""
+        _, _, kind, question = stories[n]
+        t = n * each
+        up = T + leave - each if again else t + leave - each  # when it reaches the top
+        go = t + leave
+        cx, cy = x + w / 2, y + h / 2
+        tw = SG.width(kind, 14.5, wght=700, wdth=92) + 28
+        shape = folder(tw)
+        body = sc.el("path", {"d": shape, "stroke": mid, "stroke-width": "1.5"}, {"fill": Track(T, [(0, WHITE, "lin")] if first else
+                                                             [(up, mid, "lin"), (up + .35, WHITE, "lin")])})
+        body += text(kind, x + 14, y - 6, 14.5, COBALT, wght=700, wdth=92)
+        if not again:
+            for i, ln in enumerate(question):
+                at = t + 1.3 + i * .12
+                body += sc.el("g", {}, {"opacity": Track(T, [(at, 0, "lin"), (at + .3, 1, "lin")]),
+                                        "translate": Track(T, [(at, (0, 10)), (at + .5, (0, 0), "out")])},
+                              text(ln, x + 20, y + 42 + i * 32, 25, INK, wght=750, wdth=92, fit=w - 40))
+        if again:
+            turn = [(up, (2.2, cx, cy)), (up + .6, (0, cx, cy), "out")]
+            slide = [(0, (0, 0), "lin")]
+            show = [(0, 0, "lin"), (up - .01, 0, "lin"), (up, 1, "lin")]
+        else:
+            turn = [] if first else [(up, (2.2, cx, cy)), (up + .6, (0, cx, cy), "out")]
+            turn += [(go, (0, cx, cy)), (go + .6, (-14, cx, cy), "in")]
+            slide = [(go, (0, 0)), (go + .6, (-CW - 60, 30), "in")]
+            show = [] if first else [(0, 0, "lin"), (up - .01, 0, "lin"), (up, 1, "lin")]
+            show += [(go + .6, 1, "lin"), (go + .61, 0, "lin")]
+        return sc.el("g", {}, {"opacity": Track(T, show), "translate": Track(T, slide)},
+                     sc.el("g", {}, {"rotate": Track(T, turn)}, body))
 
     def draw(sc):
-        out, end = "", T - .9
-        pairs = [(cv.index(s), job.index(s)) for s in ("React", "Node.js", "JavaScript")]
-        for n, (a, b) in enumerate(pairs):
-            ya, yb, t = ys[a] - 6.5, ys[b] - 6.5, .5 + n * .75
-            d = f"M{x1} {num(ya)}C{x1 + 55} {num(ya)} {x2 - 55} {num(yb)} {x2} {num(yb)}"
-            out += sc.el("path", {"d": d, "fill": "none", "stroke": WHITE, "stroke-width": "2.5",
-                                  "pathLength": "1", "stroke-dasharray": "1 1.1"},
-                         {"stroke-dashoffset": Track(T, [(t, 1.04), (t + .7, 0), (end, 0), (end + .6, -1.04)])})
-            for x, y, when in ((x1, ya, t), (x2, yb, t + .6)):
-                out += sc.el("circle", {"cx": x, "cy": y, "fill": WHITE},
-                             {"r": Track(T, [(when, 0), (when + .25, 4.5, "out"), (end + .2, 4.5), (end + .6, 0)])})
-        # Docker is not on the CV
-        gy, t = ys[1] - 6.5, 3.1
-        slot = ys[4] - 6.5
-        out += sc.el("path", {"d": SG.path("Docker", x2 + 16, ys[1], 19, wght=700, wdth=86)},
-                     {"fill": Track(T, [(t, WHITE, "lin"), (t + .3, MARIGOLD, "lin"),
-                                        (end, MARIGOLD, "lin"), (end + .5, WHITE, "lin")])})
-        out += sc.el("circle", {"cx": x2, "cy": gy, "fill": MARIGOLD},
-                     {"r": Track(T, [(t, 0), (t + .25, 4.5, "out"), (end + .2, 4.5), (end + .6, 0)])})
-        out += sc.el("path", {"d": f"M{x2} {num(gy)}C{x2 - 55} {num(gy)} {x1 + 75} {num(slot)} {x1} {num(slot)}",
-                              "fill": "none", "stroke": MARIGOLD, "stroke-width": "2.5",
-                              "pathLength": "1", "stroke-dasharray": "1 1.1"},
-                     {"stroke-dashoffset": Track(T, [(t + .1, 1.04), (t + .9, 0), (end, 0), (end + .6, -1.04)])})
-        chip = (f'<rect x="{PAD}" y="{ys[4] - 22}" width="{x1 - PAD}" height="29" rx="4" fill="{MARIGOLD}"/>'
-                + text("Gap: Docker", PAD + 9, ys[4] - 2, 16, INK, wght=700, wdth=80, fit=x1 - PAD - 16))
-        out += sc.el("g", {}, {"opacity": Track(T, [(0, 0), (t + .75, 0), (t + 1, 1), (end, 1), (end + .4, 0)])}, chip)
-        return out
+        out = "".join(clue(sc, n) for n in range(len(stories)))
+        return (out + card(sc, 0, again=True)
+                + "".join(card(sc, n) for n in range(len(stories) - 1, 0, -1)) + card(sc, 0, first=True))
 
     write("interview-master", CW, CH, COBALT,
-          "Interview Master. Reads your CV against a job post, finds the gaps and drafts the questions you should expect.",
-          draw, 5, fixed)
-
-
-def news():
-    sections = ["अर्थ वाणिज्य", "विचार", "देश", "खेलकुद", "मनोरञ्जन", "प्रवास",
-                "साहित्य", "सूचना प्रविधि", "स्वास्थ्य", "विश्व"]
-    # headlines and their sections, from the project's own dataset
-    stories = [
-        ("सगरमाथा आधार शिविरमा वाइफाइ", "Wi-Fi at Everest base camp", 7),
-        ("थ्रीस्टार र मनाङ सेमिफाइनलमा", "Three Star and Manang into the semi-final", 3),
-        ("विश्व कविता महोत्सवमा तुलसी", "Tulasi at the world poetry festival", 6),
-    ]
-    each = 4.0
-    T = each * len(stories)
-    size, x, y, boxes = 17, PAD, 128, []
-    for s in sections:
-        w = AD.width(s, size, wght=600, wdth=100) + 18
-        if x + w > CW - PAD + 4:
-            x, y = PAD, y + 32
-        boxes.append((x, y, w))
-        x += w + 6
-    fixed = caption("Nepali news classifier", ["Reads a Nepali headline and files it under one of",
-                                               "ten newspaper sections, learned from 8,000 articles."], INK)
-
-    def draw(sc):
-        out = ""
-        stops = []
-        for n, (_, _, right) in enumerate(stories):
-            t = n * each
-            wrong = [i for i in ((right + 4) % 10, (right + 7) % 10)]
-            stops += [(t + 1.0, wrong[0]), (t + 1.35, wrong[1]), (t + 1.7, right)]
-        out += "".join(
-            f'<rect x="{num(bx)}" y="{num(by - 19.5)}" width="{num(w)}" height="27" rx="4" fill="none" '
-            f'stroke="{INK}" stroke-opacity=".25" stroke-width="1.5"/>' for bx, by, w in boxes)
-        rect = {}
-        for idx, (attr, off) in enumerate((("x", 0), ("y", -19.5), ("width", 0))):
-            home = boxes[stories[-1][2]][idx] + off
-            keys = [(0, home, "lin")]
-            for t, i in stops:
-                keys += [(t, keys[-1][1], "lin"), (t + .28, boxes[i][idx] + off, "io")]
-            rect[attr] = Track(T, keys)
-        rect["fill-opacity"] = Track(T, [k for n in range(len(stories)) for k in (
-            (n * each, 0, "lin"), (n * each + .95, 0, "lin"), (n * each + 1.1, 1, "lin"),
-            (n * each + 3.6, 1, "lin"), (n * each + 3.85, 0, "lin"))])
-        out += sc.el("rect", {"height": 27, "rx": 4, "fill": CRIMSON}, rect)
-        for i, (s, (bx, by, _)) in enumerate(zip(sections, boxes)):
-            keys = [(0, INK, "lin")]
-            for n, (_, _, right) in enumerate(stories):
-                if right == i:
-                    t = n * each
-                    keys += [(t + 1.8, INK, "lin"), (t + 1.95, WHITE, "lin"),
-                             (t + 3.6, WHITE, "lin"), (t + 3.85, INK, "lin")]
-            d = AD.path(s, bx + 9, by, size, wght=600, wdth=100)
-            out += (sc.el("path", {"d": d}, {"fill": Track(T, keys)}) if len(keys) > 1
-                    else f'<path fill="{INK}" d="{d}"/>')
-        for n, (head, english, _) in enumerate(stories):
-            t = n * each
-            show = [(t, 0, "lin"), (t + .35, 1, "lin"), (t + 3.6, 1, "lin"), (t + 3.85, 0, "lin")]
-            slide = [(t, (0, 16)), (t + .6, (0, 0), "out")]
-            if n:
-                show.insert(0, (0, 0, "lin"))
-                slide.insert(0, (0, (0, 16), "lin"))
-            body = (text(head, PAD, 56, 26, INK, wght=750, wdth=92, face=AD)
-                    + text(english, PAD, 80, 14.5, "#55534c", wght=450, wdth=96))
-            out += sc.el("g", {}, {"opacity": Track(T, show)},
-                         sc.el("g", {}, {"translate": Track(T, slide)}, body))
-        return out
-
-    write("news-classifier", CW, CH, NEWSPRINT,
-          "Nepali news classifier. Reads a Nepali headline and files it under one of ten newspaper sections.",
-          draw, 2.6, fixed)
-
-
-def sentiment():
-    # share of each label in the dataset, one dot per percent
-    piles = [("Negative", 45), ("Neutral", 8), ("Positive", 47)]
-    T, cols, gap, floor = 11.0, 8, 13, 164
-    rng = random.Random(7)
-    queue = [p for p, (_, n) in enumerate(piles) for _ in range(n)]
-    rng.shuffle(queue)
-    xs = [PAD, PAD + 126, PAD + 252]
-    fixed = "".join(
-        text(name, x, 190, 14, WHITE, wght=600, wdth=76, fit=62)
-        + text(f"{n}%", x + cols * gap - 2, 190, 14, WHITE, wght=600, wdth=76, anchor="end")
-        + f'<path d="M{x} {floor + 7.5}h{cols * gap - 2}" stroke="#fff" stroke-width="2"/>'
-        for (name, n), x in zip(piles, xs))
-    fixed += caption("Nepali sentiment analysis", ["92,561 comments and a naive Bayes written from",
-                                                   "scratch in NumPy. It ties with scikit-learn’s."], WHITE)
-
-    # the dots drop out behind the caption
-    cover = f'<path fill="{CRIMSON}" d="M0 {floor + 8}h{CW}V{CH}H0z"/>'
-
-    def draw(sc):
-        out, seen = "", [0, 0, 0]
-        for i, p in enumerate(queue):
-            k = seen[p]
-            seen[p] += 1
-            x = xs[p] + (k % cols) * gap + 5.5
-            y = floor - (k // cols) * gap
-            t = .2 + i * .055
-            fall = .55
-            leave = T - 1.3 + (k // cols) * .05 + p * .08
-            out += sc.el("circle", {"cx": x, "r": 5.2, "fill": WHITE},
-                         {"cy": Track(T, [(t, -10, "lin"), (t + fall, y, "in"), (leave, y, "lin"),
-                                          (leave + .55, CH + 12, "in")])})
-        return out
-
-    write("sentiment", CW, CH, CRIMSON,
-          "Nepali sentiment analysis. 92,561 comments and a naive Bayes classifier written from scratch in NumPy. "
-          "45% negative, 8% neutral, 47% positive.", draw, 8, over=cover + fixed)
+          "Interview Master. Turns a job post into the questions you’ll face, then interviews you and scores "
+          "your answers. A job post says: we deploy several times a day, without a QA team. The question it leads to: "
+          "tell me about a bug you shipped, and how you found out.",
+          draw, 3, fixed)
 
 
 def jobs():
-    T = 9.0
-    cols = [("Applied", PAD), ("Interview", PAD + 124), ("Offer", PAD + 248)]
-    cw, ch, top, gap = 112, 36, 62, 44
-    slot = lambda c, r: (cols[c][1], top + r * gap)
-    fixed = "".join(text(n, x, 44, 15.5, INK, wght=700, wdth=100)
-                    + f'<path d="M{x} 52h{cw}" stroke="{INK}" stroke-width="2"/>' for n, x in cols)
+    # Made-up jobs. Each lap the top one gets an offer, the next one gets an
+    # interview, then the offer leaves and a new application joins below.
+    people = [("Frontend developer", "Tillbrook Payments"), ("React engineer", "Fell & Heather"),
+              ("Full-stack developer", "Weeknight Box"), ("Node.js developer", "Marlow Studio")]
+    lap, offer, call, shift = 5.8, .9, 2.2, 4.3
+    T = lap * len(people)
+    w, h, top, gap = CW - 2 * PAD, 52, 118, 60
+    pills = {"Applied": ("#d5e9f3", INK), "Interview": (COBALT, WHITE), "Offer": (INK, WHITE)}
+    cols = [("Applied", PAD, WHITE, [(call, 1), (shift + .75, 2)]),
+            ("Interview", PAD + 124, COBALT, [(offer, 0), (call, 1)]),
+            ("Offer", PAD + 248, MARIGOLD, [(offer, 1), (shift, 0)])]
+    fixed = "".join(f'<rect x="{x}" y="88" width="112" height="6" rx="3" fill="{c}"/>' for _, x, c, _ in cols)
     fixed += caption("Job Tracker", ["Keeps every application and its status in one place.",
                                      "Saves in the browser, no account needed."], INK)
 
-    def card(sc, moves, fade=None, fill=None):
-        body = sc.el("rect", {"width": cw, "height": ch, "rx": 4}, {"fill": Track(T, fill or [(0, WHITE, "lin")])})
-        body += f'<path d="M12 13.5h62M12 23.5h36" stroke="{INK}" stroke-width="4" stroke-linecap="round"/>'
-        tracks = {"translate": Track(T, moves)}
-        if fade:
-            tracks["opacity"] = Track(T, fade)
-        return sc.el("g", {}, tracks, body)
+    def counter(sc, name, x, turns):
+        """turns: when the number changes within a lap, and to what"""
+        before, out = [turns[-1][1]] + [v for _, v in turns], ""
+        for v in sorted(set(before)):
+            show, slide = [(0, int(before[0] == v), "lin")], [(0, (0, 0), "lin")]
+            for (t, now), was in zip(turns, before):
+                if v == now:
+                    show += [(t, 0, "lin"), (t + .3, 1, "lin")]
+                    slide += [(t, (0, 18), "lin"), (t + .5, (0, 0), "out")]
+                elif v == was:
+                    show += [(t, 1, "lin"), (t + .2, 0, "lin")]
+                    slide += [(t, (0, 0), "lin"), (t + .25, (0, -18), "in")]
+            out += sc.el("g", {}, {"opacity": Track(lap, show), "translate": Track(lap, slide)},
+                         text(str(v), x, 74, 46, INK, wght=900, wdth=68))
+        return out + text(name, x + 38, 74, 14.5, INK, wght=700, wdth=84, fit=74)
+
+    def row(sc, n):
+        role, firm = people[n]
+        slot = lambda r: (PAD, top + r * gap)
+        # The keyframes below count from the shift in which this job joins the list.
+        joined = (shift + (n + 1) * lap) % T
+        called, offered, left = 2 * lap - shift + call, 3 * lap - shift + offer, 3 * lap
+
+        def track(keys):
+            keys = keys + [(T - .01, keys[-1][1], "lin")]  # hold until it joins again
+            turned = sorted(((t + joined) % T, i) for i, (t, _, _) in enumerate(keys))
+            return Track(T, [(0, keys[turned[-1][1]][1], "lin")] + [(t,) + keys[i][1:] for t, i in turned])
+
+        body = sc.el("rect", {"width": w, "height": h, "rx": 5}, {"fill": track([
+            (0, WHITE, "lin"), (offered, WHITE, "lin"), (offered + .35, MARIGOLD, "lin"), (left + .7, MARIGOLD, "lin")])})
+        body += text(role, 14, 23, 17, INK, wght=700, wdth=90, fit=214)
+        body += text(firm, 14, 41, 13.5, INK, wght=450, wdth=90, extra=' fill-opacity=".72"')
+        wide = {k: SG.width(k, 14, wght=700, wdth=86) + 20 for k in pills}
+        steps = [("Applied", 0, called), ("Interview", called, offered), ("Offer", offered, left + .7)]
+        looks = {"x": lambda k: w - 12 - wide[k], "width": lambda k: wide[k], "fill": lambda k: pills[k][0]}
+        body += sc.el("rect", {"y": 13, "height": 26, "rx": 5}, {
+            attr: track([(0, f("Applied"), "lin"), (called, f("Applied"), "lin"), (called + .4, f("Interview"), "io"),
+                         (offered, f("Interview"), "lin"), (offered + .4, f("Offer"), "io"),
+                         (left + .7, f("Offer"), "lin")]) for attr, f in looks.items()})
+        for k, start, end in steps:
+            keys = [(0, 1, "lin")] if not start else [(0, 0, "lin"), (start + .15, 0, "lin"), (start + .4, 1, "lin")]
+            keys += [(end, 1, "lin"), (end + .15, 0, "lin")]
+            body += sc.el("g", {}, {"opacity": track(keys)},
+                          text(k, w - 22, 31, 14, pills[k][1], wght=700, wdth=86, anchor="end"))
+        moves = [(0, (PAD, top + 2 * gap + 22), "lin"), (.75, (PAD, top + 2 * gap + 22), "lin"), (1.3, slot(2), "out"),
+                 (lap + .3, slot(2), "lin"), (lap + .85, slot(1), "io"),
+                 (2 * lap + .3, slot(1), "lin"), (2 * lap + .85, slot(0), "io"),
+                 (left, slot(0), "lin"), (left + .5, (CW + 12, top), "in")]
+        return sc.el("g", {}, {"translate": track(moves), "opacity": track(
+            [(0, 0, "lin"), (.75, 0, "lin"), (1.05, 1, "lin"), (left + .5, 1, "lin"), (left + .55, 0, "lin")])}, body)
 
     def draw(sc):
-        # Everyone moves up one place per lap, so the last frame equals the first.
-        out = card(sc, [(1.0, slot(1, 0)), (1.8, slot(2, 0)), (T, slot(2, 0), "lin")],
-                   [(7.6, 1, "lin"), (8.2, 0, "lin"), (T, 0, "lin")],
-                   [(1.7, WHITE, "lin"), (2.0, MARIGOLD, "lin"), (T, MARIGOLD, "lin")])
-        out += card(sc, [(2.8, slot(0, 0)), (3.6, slot(1, 0))])
-        out += card(sc, [(3.6, slot(0, 1)), (4.2, slot(0, 0))])
-        out += card(sc, [(3.75, slot(0, 2)), (4.35, slot(0, 1))])
-        x, y = slot(0, 2)
-        out += card(sc, [(5.0, (x, y + 24)), (5.6, (x, y), "out")],
-                    [(0, 0, "lin"), (5.0, 0, "lin"), (5.4, 1, "lin")])
-        return out
+        return ("".join(counter(sc, name, x, turns) for name, x, _, turns in cols)
+                + "".join(row(sc, n) for n in range(len(people))))
 
     write("job-tracker", CW, CH, SKY,
-          "Job Tracker. Keeps every job application and its status in one place, saved in the browser.",
-          draw, 6.4, fixed)
+          "Job Tracker. Keeps every job application and its status in one place, saved in the browser. "
+          "A list of jobs moves from applied to interview to offer, and the totals above it keep count.",
+          draw, 3.2, fixed)
 
 
 if __name__ == "__main__":
     hero()
     pitch()
     interview()
-    news()
-    sentiment()
     jobs()
