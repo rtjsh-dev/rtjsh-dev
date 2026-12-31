@@ -8,10 +8,10 @@ On campus I'm Technical Coordinator for [ACES](https://www.linkedin.com/company/
 
 <p>
 <a href="https://github.com/rtjsh-dev/interview-master"><img src="assets/interview-master.svg" width="412" alt="Interview Master: turns a job post into the questions you’ll face, then interviews you and scores your answers"></a>
-<a href="https://github.com/rtjsh-dev/Job-Tracker"><img src="assets/job-tracker.svg" width="412" alt="Job Tracker: keeps every application and its status in one place, saved in the browser"></a>
+<a href="https://github.com/rtjsh-dev/DevTasks"><img src="assets/devtask.svg" width="412" alt="DevTask: puts everything you have to do on one board, and reminds you before it’s due"></a>
 </p>
 
-Try them live: [Interview Master](https://interviewmaster.trajesh.com.np) and [Job Tracker](https://job-tracker-9hfg.vercel.app/). There's more in [my repositories](https://github.com/rtjsh-dev?tab=repositories) and on [my site](https://www.trajesh.com.np).
+Try them live: [Interview Master](https://interviewmaster.trajesh.com.np) and [DevTask](https://devtask.trajesh.com.np). There's more in [my repositories](https://github.com/rtjsh-dev?tab=repositories) and on [my site](https://www.trajesh.com.np).
 
 ### My stack, in a 4-3-3
 

@@ -13,6 +13,7 @@ downloaded once into scripts/.fonts, or read from $FONT_DIR.
 """
 import math
 import os
+import random
 import re
 import urllib.request
 from collections import Counter
@@ -594,85 +595,213 @@ def interview():
           draw, 3, fixed)
 
 
-def jobs():
-    # Made-up jobs. Each lap the top one gets an offer, the next one gets an
-    # interview, then the offer leaves and a new application joins below.
-    people = [("Frontend developer", "Tillbrook Payments"), ("React engineer", "Fell & Heather"),
-              ("Full-stack developer", "Weeknight Box"), ("Node.js developer", "Marlow Studio")]
-    lap, offer, call, shift = 5.8, .9, 2.2, 4.3
-    T = lap * len(people)
-    w, h, top, gap = CW - 2 * PAD, 52, 118, 60
-    pills = {"Applied": ("#d5e9f3", INK), "Interview": (COBALT, WHITE), "Offer": (INK, WHITE)}
-    cols = [("Applied", PAD, WHITE, [(call, 1), (shift + .75, 2)]),
-            ("Interview", PAD + 124, COBALT, [(offer, 0), (call, 1)]),
-            ("Offer", PAD + 248, MARIGOLD, [(offer, 1), (shift, 0)])]
-    fixed = "".join(f'<rect x="{x}" y="88" width="112" height="6" rx="3" fill="{c}"/>' for _, x, c, _ in cols)
-    fixed += caption("Job Tracker", ["Keeps every application and its status in one place.",
-                                     "Saves in the browser, no account needed."], INK)
+def devtask():
+    # The app's own view of a day: stairs from To do to Done, with Waiting on a
+    # pad in front. Over one lap every task is carried to the top, the flag there
+    # climbs along, and then the next day begins. Tasks are after the app's samples.
+    A, B, OX, OY = 71, 30, PAD, 272  # one step to the right and back, and the left corner of the stairs
+    THICK, SIDE = 11, .74  # of a block; its side is a share of a step
+    T, HOP = 16, .7
+    # status: (name, colour, x and z of its left corner, height)
+    places = {"done": ("Done", "#3ccf86", 2, 0, 84), "doing": ("Doing", "#5b8dff", 1, 0, 57),
+              "todo": ("To do", "#9aa6cc", 0, 0, 30), "waiting": ("Waiting", MARIGOLD, 1.74, 1.32, 28)}
+    # title, where it starts, how deep in that stack, and when it hops where
+    tasks = [(["Fix the", "sign-in bug"], "doing", 0, [(.9, "done")]),
+             (["Review the new", "pull request"], "todo", 2, [(3.2, "doing"), (5, "done")]),
+             (["Client to", "send the logo"], "waiting", 0, [(7.3, "done")]),
+             (["Prepare slides", "for Monday"], "todo", 1, [(9.8, "doing"), (11.6, "done")])]
+    shown = [(15.4, 2.3), (2.5, 6.4), (6.6, 8.9), (9.1, 13.7)]  # when each title is up
+    clear = 13.9  # the finished tasks leave
+    landed = [hops[-1][0] + HOP for _, _, _, hops in tasks]
 
-    def counter(sc, name, x, turns):
-        """turns: when the number changes within a lap, and to what"""
-        before, out = [turns[-1][1]] + [v for _, v in turns], ""
-        for v in sorted(set(before)):
-            show, slide = [(0, int(before[0] == v), "lin")], [(0, (0, 0), "lin")]
-            for (t, now), was in zip(turns, before):
-                if v == now:
-                    show += [(t, 0, "lin"), (t + .3, 1, "lin")]
-                    slide += [(t, (0, 18), "lin"), (t + .5, (0, 0), "out")]
-                elif v == was:
-                    show += [(t, 1, "lin"), (t + .2, 0, "lin")]
-                    slide += [(t, (0, 0), "lin"), (t + .25, (0, -18), "in")]
-            out += sc.el("g", {}, {"opacity": Track(lap, show), "translate": Track(lap, slide)},
-                         text(str(v), x, 74, 46, INK, wght=900, wdth=68))
-        return out + text(name, x + 38, 74, 14.5, INK, wght=700, wdth=84, fit=74)
+    def at(x, y, z):
+        return OX + (x + z) * A, OY + (z - x) * B - y
 
-    def row(sc, n):
-        role, firm = people[n]
-        slot = lambda r: (PAD, top + r * gap)
-        # The keyframes below count from the shift in which this job joins the list.
-        joined = (shift + (n + 1) * lap) % T
-        called, offered, left = 2 * lap - shift + call, 3 * lap - shift + offer, 3 * lap
+    def box(x, z, side, y, high, r):
+        """Outlines of a box with rounded upright edges: all of it, its left side, its front."""
+        def corner(cx, cz, dx, dz):
+            # the curve round a corner, cut in two halves where the box turns away
+            p, c, q = (cx + r * dx[0], cz + r * dx[1]), (cx, cz), (cx + r * dz[0], cz + r * dz[1])
+            mix = lambda a, b: ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+            pc, cq = mix(p, c), mix(c, q)
+            return p, pc, mix(pc, cq), cq, q
+        X, Z = x + side, z + side
+        left = corner(x, z, (1, 0), (0, 1))
+        near = corner(x, Z, (0, -1), (1, 0))
+        right = corner(X, Z, (-1, 0), (0, -1))
+        far = corner(X, z, (0, 1), (-1, 0))
+        up = lambda p: "{} {}".format(*map(num, at(p[0], y + high, p[1])))
+        low = lambda p: "{} {}".format(*map(num, at(p[0], y, p[1])))
+        whole = (f"M{up(left[2])}Q{up(left[1])} {up(left[0])}L{up(far[4])}Q{up(far[3])} {up(far[2])}Q{up(far[1])} {up(far[0])}"
+                 f"L{up(right[4])}Q{up(right[3])} {up(right[2])}L{low(right[2])}Q{low(right[1])} {low(right[0])}"
+                 f"L{low(near[4])}Q{low(near[3])} {low(near[2])}Q{low(near[1])} {low(near[0])}L{low(left[4])}"
+                 f"Q{low(left[3])} {low(left[2])}z")
+        side_ = (f"M{up(left[2])}Q{up(left[3])} {up(left[4])}L{up(near[0])}Q{up(near[1])} {up(near[2])}L{low(near[2])}"
+                 f"Q{low(near[1])} {low(near[0])}L{low(left[4])}Q{low(left[3])} {low(left[2])}z")
+        front = (f"M{up(near[2])}Q{up(near[3])} {up(near[4])}L{up(right[0])}Q{up(right[1])} {up(right[2])}L{low(right[2])}"
+                 f"Q{low(right[1])} {low(right[0])}L{low(near[4])}Q{low(near[3])} {low(near[2])}z")
+        return whole, side_, front
 
-        def track(keys):
-            keys = keys + [(T - .01, keys[-1][1], "lin")]  # hold until it joins again
-            turned = sorted(((t + joined) % T, i) for i, (t, _, _) in enumerate(keys))
-            return Track(T, [(0, keys[turned[-1][1]][1], "lin")] + [(t,) + keys[i][1:] for t, i in turned])
+    def spot(status, level):
+        """Where a block lies, counted from the block at the corner of the stairs."""
+        _, _, x, z, high = places[status]
+        x, y = at(x + (1 - SIDE) / 2, high + level * (THICK + 1), z + (1 - SIDE) / 2)
+        return x - OX, y - OY
 
-        body = sc.el("rect", {"width": w, "height": h, "rx": 5}, {"fill": track([
-            (0, WHITE, "lin"), (offered, WHITE, "lin"), (offered + .35, MARIGOLD, "lin"), (left + .7, MARIGOLD, "lin")])})
-        body += text(role, 14, 23, 17, INK, wght=700, wdth=90, fit=214)
-        body += text(firm, 14, 41, 13.5, INK, wght=450, wdth=90, extra=' fill-opacity=".72"')
-        wide = {k: SG.width(k, 14, wght=700, wdth=86) + 20 for k in pills}
-        steps = [("Applied", 0, called), ("Interview", called, offered), ("Offer", offered, left + .7)]
-        looks = {"x": lambda k: w - 12 - wide[k], "width": lambda k: wide[k], "fill": lambda k: pills[k][0]}
-        body += sc.el("rect", {"y": 13, "height": 26, "rx": 5}, {
-            attr: track([(0, f("Applied"), "lin"), (called, f("Applied"), "lin"), (called + .4, f("Interview"), "io"),
-                         (offered, f("Interview"), "lin"), (offered + .4, f("Offer"), "io"),
-                         (left + .7, f("Offer"), "lin")]) for attr, f in looks.items()})
-        for k, start, end in steps:
-            keys = [(0, 1, "lin")] if not start else [(0, 0, "lin"), (start + .15, 0, "lin"), (start + .4, 1, "lin")]
-            keys += [(end, 1, "lin"), (end + .15, 0, "lin")]
-            body += sc.el("g", {}, {"opacity": track(keys)},
-                          text(k, w - 22, 31, 14, pills[k][1], wght=700, wdth=86, anchor="end"))
-        moves = [(0, (PAD, top + 2 * gap + 22), "lin"), (.75, (PAD, top + 2 * gap + 22), "lin"), (1.3, slot(2), "out"),
-                 (lap + .3, slot(2), "lin"), (lap + .85, slot(1), "io"),
-                 (2 * lap + .3, slot(1), "lin"), (2 * lap + .85, slot(0), "io"),
-                 (left, slot(0), "lin"), (left + .5, (CW + 12, top), "in")]
-        return sc.el("g", {}, {"translate": track(moves), "opacity": track(
-            [(0, 0, "lin"), (.75, 0, "lin"), (1.05, 1, "lin"), (left + .5, 1, "lin"), (left + .55, 0, "lin")])}, body)
+    whole, left, front = box(0, 0, SIDE, 0, THICK, .07)
+    block = (f'<path d="{whole}"/><path fill="{INK}" fill-opacity=".14" d="{left}"/>'
+             f'<path fill="{INK}" fill-opacity=".3" d="{front}"/>')
+
+    def step(status):
+        _, _, x, z, high = places[status]
+        whole, left, front = box(x, z, 1, 0, high, 0)
+        return f'<path fill="{WHITE}" d="{whole}"/><path fill="#dceff7" d="{left}"/><path fill="#8cc0d8" d="{front}"/>'
+
+    fixed = "".join(step(s) for s in places)
+    fixed += caption("DevTask", ["Puts everything you have to do on one board,",
+                                  "and reminds you before it’s due."], INK)
+
+    # what lies where, move by move
+    count = {"done": [(0, 0)], "doing": [(0, 1)], "todo": [(0, 3)], "waiting": [(0, 1)]}
+    routes = []
+    for _, start, level, hops in tasks:
+        routes.append([(None, start, level)])
+    for t, n, to in sorted((t, n, to) for n, task in enumerate(tasks) for t, to in task[3]):
+        frm = routes[n][-1][1]
+        routes[n].append((t, to, count[to][-1][1]))
+        count[frm].append((t + .1, count[frm][-1][1] - 1))
+        count[to].append((t + HOP - .1, count[to][-1][1] + 1))
+    for status, log in count.items():
+        log.append((clear + (.3 if status == "done" else 1.1), log[0][1]))
+
+    def label(sc, status):
+        """The name and number of a stack, lying on the front of its step."""
+        name, _, x, z, high = places[status]
+        long = math.hypot(A, B)
+        px, py = at(x, high, z + 1)
+        size, look = 14.5, {"wght": 700, "wdth": 70 if status == "waiting" else 80}
+        wide = SG.width(name, size, **look)
+        u = (long - wide - 5 - SG.width("0", size, **look)) / 2
+        out, log = text(name, u, 20, size, INK, **look), count[status]
+        for v in sorted({v for _, v in log}):
+            keys = [(0, int(log[0][1] == v), "lin")]
+            for (_, was), (t, now) in zip(log, log[1:]):
+                if was != now and v in (was, now):
+                    keys += [(t, int(v == was), "lin"), (t + .15, int(v == now), "lin")]
+            out += sc.el("g", {}, {"opacity": Track(T, keys)},
+                         text(str(v), u + wide + 5, 20, size, INK, **look))
+        return (f'<g transform="matrix({num(A / long, 3)} {num(-B / long, 3)} 0 1 {num(px)} {num(py)})">{out}</g>')
+
+    def task(sc, n, first=0, last=None):
+        """One block, for its hops from `first` up to `last`."""
+        route = routes[n]
+        here = spot(*route[0][1:])
+        colour = lambda s: places[s][1]
+        back = clear + 1.1 + (len(tasks) - 1 - n) * .15  # it drops in again for the next day, the lowest first
+        leave = clear + (len(tasks) - 1 - n) * .1
+        moves, fills = [(0, here, "lin")], [(0, colour(route[0][1]), "lin")]
+        for (_, frm, _), (t, to, level) in zip(route, route[1:]):
+            there = spot(to, level)
+            lift = 26
+            moves.append((t, here, "lin"))
+            for i in range(1, 13):
+                u = i / 12
+                e = u * u * (3 - 2 * u)
+                moves.append((t + HOP * u, (here[0] + (there[0] - here[0]) * e,
+                                            here[1] + (there[1] - here[1]) * e - lift * 4 * u * (1 - u)), "lin"))
+            fills += [(t + .15, colour(frm), "lin"), (t + HOP - .1, colour(to), "lin")]
+            here = there
+        home = spot(*route[0][1:])
+        moves += [(leave, here, "lin"), (leave + .35, (here[0], here[1] - 26), "in"),
+                  (leave + .36, (home[0], home[1] - 40), "lin"), (back, (home[0], home[1] - 40), "lin"), (back + .5, home, "in")]
+        fills += [(leave + .35, colour("done"), "lin"), (leave + .36, colour(route[0][1]), "lin")]
+        show = [(0, 1, "lin"), (leave, 1, "lin"), (leave + .35, 0, "lin"), (back, 0, "lin"), (back + .25, 1, "lin")]
+        if first:
+            start = route[first][0]
+            show = [(0, 0, "lin"), (start - .01, 0, "lin"), (start, 1, "lin"), (leave, 1, "lin"), (leave + .35, 0, "lin")]
+        elif last is not None:
+            end = route[last][0]
+            show = [(0, 1, "lin"), (end, 1, "lin"), (end + .01, 0, "lin"), (back, 0, "lin"), (back + .25, 1, "lin")]
+        return sc.el("g", {}, {"translate": Track(T, moves), "fill": Track(T, fills), "opacity": Track(T, show)}, block)
+
+    def flag(sc):
+        """Hangs at the back of the top step and climbs with every finished task."""
+        px, py = at(2.93, places["done"][4], .07)
+        pole, wide, high = 74, 42, 24
+        def cloth(a, b):
+            return (f"M0 0C{num(wide / 3)} {num(a)} {num(wide * 2 / 3)} {num(-a)} {wide} {num(b)}V{num(high + b)}"
+                    f"C{num(wide * 2 / 3)} {num(high - a)} {num(wide / 3)} {num(high + a)} 0 {high}z")
+        wave = Track(2, [(0, cloth(-7, 2)), (1, cloth(7, -2)), (2, cloth(-7, 2))])
+        rest = lambda done: (px, py - pole + 3 + (pole - high - 6) * .62 * (1 - done / len(tasks)))
+        climb = [(0, rest(0), "lin")]
+        for i, t in enumerate(landed):
+            climb += [(t, rest(i), "lin"), (t + .6, rest(i + 1), "out")]
+        climb += [(clear + .4, rest(len(tasks)), "lin"), (clear + 1.3, rest(0), "io")]
+        return (f'<path fill="none" stroke="{INK}" stroke-width="3" stroke-linecap="round" d="M{num(px)} {num(py)}v{-pole}"/>'
+                + sc.el("g", {}, {"translate": Track(T, climb)}, sc.el("path", {"fill": COBALT}, {"d": wave})))
+
+    def confetti(sc):
+        dice, out = random.Random(7), ""
+        colours = [COBALT, MARIGOLD, "#3ccf86", WHITE]
+        for i in range(18):
+            angle = math.pi * (.08 + .84 * (i + dice.random()) / 18)
+            speed = dice.uniform(105, 175)
+            moves, show = [], [(0, 0, "lin")]
+            for k, t in enumerate(landed):
+                x, y = spot("done", k)
+                x, y = OX + x + SIDE * A, OY + y - THICK
+                for j in range(9):
+                    s = 1.2 * j / 8
+                    moves.append((t - .05 + s, (x + math.cos(angle) * speed * .75 * s,
+                                                y - math.sin(angle) * speed * s + 130 * s * s), "lin"))
+                show += [(t - .06, 0, "lin"), (t - .05, 1, "lin"), (t + .75, 1, "lin"), (t + 1.15, 0, "lin")]
+            piece = (f'<rect x="-4" y="-2.5" width="8" height="5" rx="1" fill="{colours[i % 4]}" '
+                     f'transform="rotate({dice.randrange(180)})"/>')
+            out += sc.el("g", {}, {"translate": Track(T, moves), "opacity": Track(T, show)}, piece)
+        return out
+
+    def title(sc, n):
+        """The task on the move, under the status it has right now."""
+        lines, _, _, _ = tasks[n]
+        on, off = shown[n]
+        out = "".join(text(ln, PAD, 67 + i * 25, 20, INK, wght=750, wdth=86) for i, ln in enumerate(lines))
+        route = routes[n]
+        for i, (t, status, _) in enumerate(route):
+            until = route[i + 1][0] + .2 if i + 1 < len(route) else None
+            keys = [(0, int(i == 0), "lin")]
+            if i:
+                keys += [(t + .32, 0, "lin"), (t + .45, 1, "lin")]
+            if until:
+                keys += [(until, 1, "lin"), (until + .12, 0, "lin")]
+            # back to the first status while the title is hidden
+            keys += [(clear + .6, int(not until), "lin"), (clear + .7, int(i == 0), "lin")]
+            name, colour = places[status][:2]
+            out += sc.el("g", {}, {"opacity": Track(T, keys)},
+                         f'<rect x="{PAD}" y="27" width="12" height="12" rx="3" fill="{colour}"/>'
+                         + text(name, PAD + 19, 38, 14.5, INK, wght=600, wdth=92))
+        if on > off:
+            keys = [(0, 1, "lin"), (off, 1, "lin"), (off + .2, 0, "lin"), (on, 0, "lin"), (on + .3, 1, "lin")]
+        else:
+            keys = [(0, 0, "lin"), (on, 0, "lin"), (on + .3, 1, "lin"), (off, 1, "lin"), (off + .2, 0, "lin")]
+        return sc.el("g", {}, {"opacity": Track(T, keys)}, out)
 
     def draw(sc):
-        return ("".join(counter(sc, name, x, turns) for name, x, _, turns in cols)
-                + "".join(row(sc, n) for n in range(len(people))))
+        resting = '<g fill="{}" transform="translate({} {})">{}</g>'.format(
+            places["todo"][1], *map(num, spot("todo", 0)), block)  # this one is for tomorrow
+        # The last task lies under the second one at first, and over it in the end, so it is drawn twice.
+        return (flag(sc) + "".join(label(sc, s) for s in places) + resting + task(sc, 3, last=1)
+                + "".join(task(sc, n) for n in range(3)) + task(sc, 3, first=1)
+                + confetti(sc) + "".join(title(sc, n) for n in range(len(tasks))))
 
-    write("job-tracker", CW, CH, SKY,
-          "Job Tracker. Keeps every job application and its status in one place, saved in the browser. "
-          "A list of jobs moves from applied to interview to offer, and the totals above it keep count.",
-          draw, 3.2, fixed)
+    write("devtask", CW, CH, SKY,
+          "DevTask. Puts everything you have to do on one board, and reminds you before it’s due. "
+          "Tasks are blocks on a flight of stairs. They hop from To do to Doing to Done, and a flag at the top "
+          "climbs with each one that is finished.",
+          draw, 4.4, fixed)
 
 
 if __name__ == "__main__":
     hero()
     pitch()
     interview()
-    jobs()
+    devtask()
